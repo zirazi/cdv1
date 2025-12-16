@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sujet, Verbe et Complément de Verbe</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comic+Neue&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif;
+        background: #e0f7fa;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        position: relative;
+      }
+      #container {
+        max-width: 1000px;
+        text-align: center;
+      }
+      .sentence {
+        font-size: clamp(1.5em, 5vw, 3em);
+        margin: 0 0 30px 0;
+        line-height: 1.4;
+      }
+      .word {
+        cursor: pointer;
+        display: inline-block;
+        padding: 4px 6px;
+        transition: background 0.3s, border 0.3s;
+      }
+      .word.selected-subject {
+        background-color: rgba(255, 255, 0, 0.3);
+      }
+      .word.selected-complement {
+        background-color: rgba(0, 150, 255, 0.3);
+      }
+      .subject-complete {
+        text-decoration: underline;
+        text-decoration-color: yellow;
+        text-decoration-thickness: 6px;
+        text-underline-offset: 5px;
+        white-space: nowrap;
+        display: inline-block;
+      }
+      .complement-complete {
+        text-decoration: underline;
+        text-decoration-color: blue;
+        text-decoration-thickness: 6px;
+        text-underline-offset: 5px;
+        white-space: nowrap;
+        display: inline-block;
+      }
+      .verb-found {
+        border: 2px solid red;
+        border-radius: 4px;
+        padding: 0 4px;
+      }
+      .buttons-row {
+        margin: 20px 0;
+      }
+      .btn {
+        padding: 14px 24px;
+        margin: 6px;
+        font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif;
+        cursor: pointer;
+        border-radius: 12px;
+        border: 3px solid;
+        font-size: 1.2em;
+      }
+      #subjectBtn {
+        background-color: #ffd700;
+        border-color: #b8860b;
+        color: black;
+        text-decoration: underline;
+      }
+      #verbBtn {
+        background-color: #ff6961;
+        border-color: #8b0000;
+        color: black;
+      }
+      #complementBtn {
+        background-color: #87ceeb;
+        border-color: #00008b;
+        color: black;
+        text-decoration: underline;
+      }
+      .pronounBtn {
+        background-color: #dcafff;
+        border: 3px solid #6a0dad;
+        color: black;
+      }
+      .questionBtn {
+        background-color: #87ceeb;
+        border: 3px solid #00008b;
+        color: black;
+        font-size: 1.2em;
+        padding: 14px 24px;
+      }
+      .correct {
+        background-color: #90ee90 !important;
+      }
+      .incorrect {
+        background-color: #ff6961 !important;
+      }
+      #feedback {
+        font-size: 1.5em;
+        margin-top: 20px;
+        height: 30px;
+      }
+      #stats {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        text-align: right;
+        font-size: 1em;
+        background: rgba(255, 255, 255, 0.8);
+        padding: 15px;
+        border-radius: 10px;
+      }
+      .nav-btn {
+        position: fixed;
+        top: 10px;
+        padding: 10px 20px;
+        font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif;
+        font-size: 1.2em;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      #prevBtn {
+        left: 10px;
+        background-color: #cccccc;
+        border: 2px solid #999999;
+      }
+      #nextBtn {
+        right: 10px;
+        background-color: #cccccc;
+        border: 2px solid #999999;
+      }
+    </style>
+  </head>
+  <body>
+    <button class="nav-btn" id="prevBtn">Précédent</button>
+    <button class="nav-btn" id="nextBtn">Suivant</button>
+
+    <div id="container">
+      <div class="sentence" id="sentence"></div>
+      <div class="buttons-row">
+        <button class="btn" id="subjectBtn">Sujet</button>
+        <button class="btn" id="verbBtn">Verbe</button>
+        <button class="btn" id="complementBtn">Complément de verbe</button>
+      </div>
+      <div class="buttons-row" id="pronouns">
+        <button class="btn pronounBtn">je</button>
+        <button class="btn pronounBtn">tu</button>
+        <button class="btn pronounBtn">il</button>
+        <button class="btn pronounBtn">elle</button>
+        <button class="btn pronounBtn">nous</button>
+        <button class="btn pronounBtn">vous</button>
+        <button class="btn pronounBtn">ils</button>
+        <button class="btn pronounBtn">elles</button>
+      </div>
+      <div class="buttons-row" id="questions">
+        <button class="btn questionBtn">qui ?</button>
+        <button class="btn questionBtn">quoi ?</button>
+        <button class="btn questionBtn">à qui ?</button>
+        <button class="btn questionBtn">à quoi ?</button>
+        <button class="btn questionBtn">de qui ?</button>
+        <button class="btn questionBtn">de quoi ?</button>
+      </div>
+      <div id="feedback"></div>
+    </div>
+
+    <div id="stats">
+      <strong>Scores:</strong><br />
+      Verbe: <span id="verbScore">0/0</span><br />
+      Sujet: <span id="subjectScore">0/0</span><br />
+      Complément: <span id="complementScore">0/0</span><br />
+      Pronom: <span id="pronounScore">0/0</span><br />
+      Question: <span id="questionScore">0/0</span>
+    </div>
+
+    <script>
+      const sentences = [
+        {
+          text: "Le boulanger prépare des croissants.",
+          subject: "Le boulanger",
+          verb: "prépare",
+          complement: "des croissants",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "La maîtresse explique la leçon.",
+          subject: "La maîtresse",
+          verb: "explique",
+          complement: "la leçon",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Mon père répare la voiture.",
+          subject: "Mon père",
+          verb: "répare",
+          complement: "la voiture",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "Les enfants regardent un film.",
+          subject: "Les enfants",
+          verb: "regardent",
+          complement: "un film",
+          pronoun: "ils",
+          question: "quoi ?",
+        },
+        {
+          text: "Ma grand-mère tricote un pull.",
+          subject: "Ma grand-mère",
+          verb: "tricote",
+          complement: "un pull",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Le docteur soigne les patients.",
+          subject: "Le docteur",
+          verb: "soigne",
+          complement: "les patients",
+          pronoun: "il",
+          question: "qui ?",
+        },
+        {
+          text: "Les oiseaux construisent leur nid.",
+          subject: "Les oiseaux",
+          verb: "construisent",
+          complement: "leur nid",
+          pronoun: "ils",
+          question: "quoi ?",
+        },
+        {
+          text: "Julie apprend ses leçons.",
+          subject: "Julie",
+          verb: "apprend",
+          complement: "ses leçons",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Le jardinier arrose les fleurs.",
+          subject: "Le jardinier",
+          verb: "arrose",
+          complement: "les fleurs",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "Les élèves écoutent le professeur.",
+          subject: "Les élèves",
+          verb: "écoutent",
+          complement: "le professeur",
+          pronoun: "ils",
+          question: "qui ?",
+        },
+        {
+          text: "Maman achète du pain.",
+          subject: "Maman",
+          verb: "achète",
+          complement: "du pain",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Le chat attrape une souris.",
+          subject: "Le chat",
+          verb: "attrape",
+          complement: "une souris",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "Pierre aide son frère.",
+          subject: "Pierre",
+          verb: "aide",
+          complement: "son frère",
+          pronoun: "il",
+          question: "qui ?",
+        },
+        {
+          text: "Les filles dessinent un paysage.",
+          subject: "Les filles",
+          verb: "dessinent",
+          complement: "un paysage",
+          pronoun: "elles",
+          question: "quoi ?",
+        },
+        {
+          text: "Le menuisier fabrique une table.",
+          subject: "Le menuisier",
+          verb: "fabrique",
+          complement: "une table",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "Sophie écrit une lettre.",
+          subject: "Sophie",
+          verb: "écrit",
+          complement: "une lettre",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Les pompiers sauvent les gens.",
+          subject: "Les pompiers",
+          verb: "sauvent",
+          complement: "les gens",
+          pronoun: "ils",
+          question: "qui ?",
+        },
+        {
+          text: "Mon frère range sa chambre.",
+          subject: "Mon frère",
+          verb: "range",
+          complement: "sa chambre",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "La cuisinière prépare le repas.",
+          subject: "La cuisinière",
+          verb: "prépare",
+          complement: "le repas",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Les touristes visitent le musée.",
+          subject: "Les touristes",
+          verb: "visitent",
+          complement: "le musée",
+          pronoun: "ils",
+          question: "quoi ?",
+        },
+        {
+          text: "Antoine cherche ses clés.",
+          subject: "Antoine",
+          verb: "cherche",
+          complement: "ses clés",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "Les animaux boivent de l'eau.",
+          subject: "Les animaux",
+          verb: "boivent",
+          complement: "de l'eau",
+          pronoun: "ils",
+          question: "quoi ?",
+        },
+        {
+          text: "Marie aime la musique.",
+          subject: "Marie",
+          verb: "aime",
+          complement: "la musique",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Le fermier nourrit les poules.",
+          subject: "Le fermier",
+          verb: "nourrit",
+          complement: "les poules",
+          pronoun: "il",
+          question: "qui ?",
+        },
+        {
+          text: "Les musiciens jouent un morceau.",
+          subject: "Les musiciens",
+          verb: "jouent",
+          complement: "un morceau",
+          pronoun: "ils",
+          question: "quoi ?",
+        },
+        {
+          text: "La vendeuse emballe les cadeaux.",
+          subject: "La vendeuse",
+          verb: "emballe",
+          complement: "les cadeaux",
+          pronoun: "elle",
+          question: "quoi ?",
+        },
+        {
+          text: "Thomas lit un livre.",
+          subject: "Thomas",
+          verb: "lit",
+          complement: "un livre",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "Les danseuses préparent le spectacle.",
+          subject: "Les danseuses",
+          verb: "préparent",
+          complement: "le spectacle",
+          pronoun: "elles",
+          question: "quoi ?",
+        },
+        {
+          text: "Papa lave la vaisselle.",
+          subject: "Papa",
+          verb: "lave",
+          complement: "la vaisselle",
+          pronoun: "il",
+          question: "quoi ?",
+        },
+        {
+          text: "Les peintres décorent la salle.",
+          subject: "Les peintres",
+          verb: "décorent",
+          complement: "la salle",
+          pronoun: "ils",
+          question: "quoi ?",
+        },
+      ];
+
+      function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+      }
+
+      shuffle(sentences);
+
+      let currentIndex = 0;
+      let selectingSubject = false;
+      let selectingVerb = false;
+      let selectingComplement = false;
+      let selectedSubjectWords = new Set();
+      let selectedComplementWords = new Set();
+      let verbSelected = false;
+
+      let verbCorrect = 0,
+        verbTotal = 0;
+      let subjectCorrect = 0,
+        subjectTotal = 0;
+      let complementCorrect = 0,
+        complementTotal = 0;
+      let pronounCorrect = 0,
+        pronounTotal = 0;
+      let questionCorrect = 0,
+        questionTotal = 0;
+
+      const sentenceEl = document.getElementById("sentence");
+      const feedbackEl = document.getElementById("feedback");
+      const subjectBtn = document.getElementById("subjectBtn");
+      const verbBtn = document.getElementById("verbBtn");
+      const complementBtn = document.getElementById("complementBtn");
+      const pronounBtns = document.querySelectorAll(".pronounBtn");
+      const questionBtns = document.querySelectorAll(".questionBtn");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+
+      function updateStats() {
+        document.getElementById(
+          "verbScore"
+        ).textContent = `${verbCorrect}/${verbTotal}`;
+        document.getElementById(
+          "subjectScore"
+        ).textContent = `${subjectCorrect}/${subjectTotal}`;
+        document.getElementById(
+          "complementScore"
+        ).textContent = `${complementCorrect}/${complementTotal}`;
+        document.getElementById(
+          "pronounScore"
+        ).textContent = `${pronounCorrect}/${pronounTotal}`;
+        document.getElementById(
+          "questionScore"
+        ).textContent = `${questionCorrect}/${questionTotal}`;
+      }
+
+      function displaySentence() {
+        const sentence = sentences[currentIndex];
+        sentenceEl.innerHTML = "";
+        const words = sentence.text.split(" ");
+
+        words.forEach((word) => {
+          const span = document.createElement("span");
+          span.textContent = word;
+          span.className = "word";
+          span.addEventListener("click", () => handleWordClick(span));
+          sentenceEl.appendChild(span);
+          sentenceEl.appendChild(document.createTextNode(" "));
+        });
+
+        selectedSubjectWords.clear();
+        selectedComplementWords.clear();
+        verbSelected = false;
+        selectingSubject = false;
+        selectingVerb = false;
+        selectingComplement = false;
+        feedbackEl.textContent = "";
+
+        pronounBtns.forEach((btn) => {
+          btn.style.backgroundColor = "#dcafff";
+          btn.classList.remove("correct", "incorrect");
+        });
+        questionBtns.forEach((btn) => {
+          btn.style.backgroundColor = "#87ceeb";
+          btn.classList.remove("correct", "incorrect");
+        });
+      }
+
+      function handleWordClick(span) {
+        const sentence = sentences[currentIndex];
+        const word = span.textContent.replace(/[.,!?]/g, "");
+
+        if (selectingSubject) {
+          const subjectWords = sentence.subject.split(" ");
+          if (subjectWords.includes(word)) {
+            selectedSubjectWords.add(word);
+            span.classList.add("selected-subject");
+
+            if (subjectWords.every((w) => selectedSubjectWords.has(w))) {
+              const spans = Array.from(sentenceEl.querySelectorAll(".word"));
+              let startIndex = spans.findIndex(
+                (s) => s.textContent.replace(/[.,!?]/g, "") === subjectWords[0]
+              );
+              let endIndex = spans.findIndex(
+                (s) =>
+                  s.textContent.replace(/[.,!?]/g, "") ===
+                  subjectWords[subjectWords.length - 1]
+              );
+
+              const subjectGroup = document.createElement("span");
+              subjectGroup.className = "subject-complete";
+              subjectGroup.textContent = subjectWords.join(" ");
+
+              for (let i = startIndex; i <= endIndex; i++) {
+                sentenceEl.removeChild(spans[i]);
+                if (i < endIndex)
+                  sentenceEl.removeChild(sentenceEl.childNodes[startIndex]);
+              }
+              sentenceEl.insertBefore(
+                subjectGroup,
+                sentenceEl.childNodes[startIndex] || null
+              );
+
+              subjectTotal++;
+              subjectCorrect++;
+              updateStats();
+              feedbackEl.textContent = "Sujet trouvé !";
+            }
+          } else {
+            subjectTotal++;
+            updateStats();
+            feedbackEl.textContent = "Ce n'est pas le bon mot du sujet.";
+          }
+        }
+
+        if (selectingVerb && word === sentence.verb) {
+          verbSelected = true;
+          span.classList.add("verb-found");
+          verbTotal++;
+          verbCorrect++;
+          updateStats();
+          feedbackEl.textContent = "Verbe trouvé !";
+        } else if (selectingVerb) {
+          verbTotal++;
+          updateStats();
+          feedbackEl.textContent = "Ce n'est pas le verbe.";
+        }
+
+        if (selectingComplement) {
+          const complementWords = sentence.complement.split(" ");
+          if (complementWords.includes(word)) {
+            selectedComplementWords.add(word);
+            span.classList.add("selected-complement");
+
+            if (complementWords.every((w) => selectedComplementWords.has(w))) {
+              const spans = Array.from(sentenceEl.querySelectorAll(".word"));
+              let firstComplementIndex = -1;
+              let lastComplementIndex = -1;
+
+              for (let i = 0; i < spans.length; i++) {
+                const spanWord = spans[i].textContent.replace(/[.,!?]/g, "");
+                if (complementWords.includes(spanWord)) {
+                  if (firstComplementIndex === -1) firstComplementIndex = i;
+                  lastComplementIndex = i;
+                }
+              }
+
+              const fragment = document.createDocumentFragment();
+              const allNodes = Array.from(sentenceEl.childNodes);
+              let nodeIndex = 0;
+              let spanIndex = 0;
+              let inComplement = false;
+              const complementSpans = [];
+
+              allNodes.forEach((node) => {
+                if (node.nodeType === 1 && node.classList.contains("word")) {
+                  if (spanIndex === firstComplementIndex) {
+                    inComplement = true;
+                    const complementGroup = document.createElement("span");
+                    complementGroup.className = "complement-complete";
+                    complementGroup.textContent = complementWords.join(" ");
+                    fragment.appendChild(complementGroup);
+                  }
+
+                  if (!inComplement || spanIndex > lastComplementIndex) {
+                    fragment.appendChild(node.cloneNode(true));
+                  }
+
+                  if (spanIndex === lastComplementIndex) {
+                    inComplement = false;
+                  }
+
+                  spanIndex++;
+                } else if (!inComplement) {
+                  fragment.appendChild(node.cloneNode(true));
+                }
+              });
+
+              sentenceEl.innerHTML = "";
+              sentenceEl.appendChild(fragment);
+
+              const newSpans = sentenceEl.querySelectorAll(".word");
+              newSpans.forEach((span) => {
+                span.addEventListener("click", () => handleWordClick(span));
+              });
+
+              complementTotal++;
+              complementCorrect++;
+              updateStats();
+              feedbackEl.textContent = "Complément de verbe trouvé !";
+            }
+          } else {
+            complementTotal++;
+            updateStats();
+            feedbackEl.textContent = "Ce n'est pas le bon mot du complément.";
+          }
+        }
+      }
+
+      subjectBtn.addEventListener("click", () => {
+        selectingSubject = true;
+        selectingVerb = false;
+        selectingComplement = false;
+      });
+
+      verbBtn.addEventListener("click", () => {
+        selectingVerb = true;
+        selectingSubject = false;
+        selectingComplement = false;
+      });
+
+      complementBtn.addEventListener("click", () => {
+        selectingComplement = true;
+        selectingSubject = false;
+        selectingVerb = false;
+      });
+
+      pronounBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const correct = sentences[currentIndex].pronoun;
+          pronounTotal++;
+          if (btn.textContent === correct) {
+            feedbackEl.textContent = "Bravo ! Bon pronom !";
+            pronounCorrect++;
+            btn.classList.add("correct");
+            btn.classList.remove("incorrect");
+          } else {
+            feedbackEl.textContent = "Ce n'est pas le bon pronom.";
+            btn.classList.add("incorrect");
+            btn.classList.remove("correct");
+          }
+          updateStats();
+        });
+      });
+
+      questionBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const correct = sentences[currentIndex].question;
+          questionTotal++;
+          if (btn.textContent === correct) {
+            feedbackEl.textContent = "Bravo ! Bonne question !";
+            questionCorrect++;
+            btn.classList.add("correct");
+            btn.classList.remove("incorrect");
+          } else {
+            feedbackEl.textContent = "Ce n'est pas la bonne question.";
+            btn.classList.add("incorrect");
+            btn.classList.remove("correct");
+          }
+          updateStats();
+        });
+      });
+
+      prevBtn.addEventListener("click", () => {
+        if (currentIndex > 0) currentIndex--;
+        displaySentence();
+      });
+
+      nextBtn.addEventListener("click", () => {
+        if (currentIndex < sentences.length - 1) currentIndex++;
+        displaySentence();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          if (event.shiftKey) {
+            if (currentIndex > 0) currentIndex--;
+          } else {
+            if (currentIndex < sentences.length - 1) currentIndex++;
+          }
+          displaySentence();
+        }
+      });
+
+      displaySentence();
+      updateStats();
+    </script>
+  </body>
+</html>
